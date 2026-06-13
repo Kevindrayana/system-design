@@ -1,0 +1,195 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import ReactMarkdown from 'react-markdown'
+import {
+  completeLesson,
+  fetchLesson,
+  submitAnswer,
+  type SDLesson,
+} from '../api'
+
+type Feedback = {
+  correct: boolean
+  correct_choice_id: number
+  explanation: string
+}
+
+export function Lesson() {
+  const { slug } = useParams<{ slug: string }>()
+
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [lesson, setLesson] = useState<SDLesson | null>(null)
+  const [index, setIndex] = useState(0)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [done, setDone] = useState(false)
+  const completionSaved = useRef(false)
+
+  const total = lesson?.questions.length ?? 0
+  const q = lesson?.questions[index]
+
+  const load = useCallback(async () => {
+    if (!slug) return
+    setLoading(true)
+    setError(null)
+    setIndex(0)
+    setSelected(null)
+    setFeedback(null)
+    setDone(false)
+    completionSaved.current = false
+    try {
+      const data = await fetchLesson(slug)
+      setLesson(data)
+      // A lesson with no questions is complete just by reading it.
+      if (data.questions.length === 0) setDone(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load lesson')
+    } finally {
+      setLoading(false)
+    }
+  }, [slug])
+
+  useEffect(() => { void load() }, [load])
+
+  useEffect(() => {
+    if (!done || completionSaved.current || !slug) return
+    completionSaved.current = true
+    void completeLesson(slug)
+  }, [done, slug])
+
+  const handleSelect = useCallback(async (choiceId: number) => {
+    if (!slug || !q || selected !== null) return
+    setSelected(choiceId)
+    try {
+      const res = await submitAnswer(slug, q.id, choiceId)
+      setFeedback({
+        correct: res.correct,
+        correct_choice_id: res.correct_choice_id,
+        explanation: res.explanation,
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error submitting answer')
+    }
+  }, [slug, q, selected])
+
+  const advance = useCallback(() => {
+    if (index + 1 >= total) {
+      setDone(true)
+    } else {
+      setIndex((i) => i + 1)
+      setSelected(null)
+      setFeedback(null)
+    }
+  }, [index, total])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (!q) return
+      const num = parseInt(e.key)
+      if (!isNaN(num) && num >= 1 && num <= q.choices.length && !feedback) {
+        void handleSelect(q.choices[num - 1].id)
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && feedback) {
+        e.preventDefault()
+        advance()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [q, feedback, handleSelect, advance])
+
+  if (loading) return <div className="page"><p className="muted">Loading lesson…</p></div>
+
+  if (error) {
+    return (
+      <div className="page">
+        <p className="error-msg">{error}</p>
+        <Link to="/" className="btn btn--secondary">← Back to roadmap</Link>
+      </div>
+    )
+  }
+
+  if (!lesson) return null
+
+  const chapterLink = `/chapter/${lesson.topic_slug}`
+
+  if (done) {
+    return (
+      <div className="page">
+        <div className="results">
+          <div className="results-icon results-icon--pass">✓</div>
+          <h2 className="results-title">{lesson.title}</h2>
+          <p className="results-msg results-msg--pass">Lesson complete!</p>
+          <div className="results-actions">
+            {lesson.next_lesson_slug
+              ? <Link to={`/lesson/${lesson.next_lesson_slug}`} className="btn btn--primary">Next lesson →</Link>
+              : <Link to={chapterLink} className="btn btn--primary">Finish chapter →</Link>}
+            <Link to={chapterLink} className="btn btn--secondary">Back to chapter</Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="page">
+      <div className="quiz-header">
+        <Link to={chapterLink} className="back-link">← {lesson.topic_title}</Link>
+        {total > 0 && <span className="quiz-counter">{index + 1} / {total}</span>}
+      </div>
+
+      <div className="lesson-content">
+        <h1 className="lesson-title">{lesson.title}</h1>
+        <ReactMarkdown>{lesson.content}</ReactMarkdown>
+      </div>
+
+      {total > 0 && (
+        <div className="quiz-progress-track">
+          <div className="quiz-progress-fill" style={{ width: `${(index / total) * 100}%` }} />
+        </div>
+      )}
+
+      {q && (
+        <div className="question-card">
+          <p className="question-prompt">{q.prompt}</p>
+
+          <ol className="choices" type="A">
+            {q.choices.map((choice, i) => {
+              let cls = 'choice'
+              if (feedback) {
+                if (choice.id === feedback.correct_choice_id) cls += ' choice--correct'
+                else if (choice.id === selected) cls += ' choice--wrong'
+              } else if (choice.id === selected) {
+                cls += ' choice--selected'
+              }
+              return (
+                <li key={choice.id}>
+                  <button className={cls} disabled={!!feedback} onClick={() => void handleSelect(choice.id)}>
+                    <span className="choice-key">{i + 1}</span>
+                    {choice.text}
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+
+          {feedback && (
+            <div className={`explanation ${feedback.correct ? 'explanation--correct' : 'explanation--wrong'}`}>
+              <p className="explanation-verdict">
+                {feedback.correct ? '✓ Correct' : '✗ Incorrect'}
+              </p>
+              {feedback.explanation && (
+                <p className="explanation-text">{feedback.explanation}</p>
+              )}
+              <button className="btn btn--primary" onClick={advance}>
+                {index + 1 >= total ? 'Finish lesson' : 'Next →'}
+                <span className="kbd-hint">(Enter)</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

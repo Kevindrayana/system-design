@@ -1,25 +1,16 @@
-"""System design quiz service (DDIA roadmap)."""
+"""System design learning service (DDIA roadmap).
+
+Boot.dev-style structure: chapters (topics) contain ordered lessons; each lesson
+teaches a concept then checks it with a few questions. Progress is tracked per
+lesson; a chapter is complete when all its lessons are complete.
+"""
 
 from __future__ import annotations
 
-import json
 import random
-import uuid
-from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from models import connect
-
-SD_QUIZ_SIZE = 5
-SESSION_TTL_HOURS = 24
-
-
-def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _expires_at() -> str:
-    return (_utcnow() + timedelta(hours=SESSION_TTL_HOURS)).isoformat()
 
 
 def get_topics_with_progress(user_id: str) -> list[dict[str, Any]]:
@@ -28,22 +19,23 @@ def get_topics_with_progress(user_id: str) -> list[dict[str, Any]]:
         """
         SELECT t.id, t.slug, t.title, t.description, t.chapter_num,
                t.part_num, t.position_order, t.prerequisites,
-               COALESCE(p.score, 0) AS score,
-               COALESCE(p.total, 0) AS total,
-               COALESCE(p.completed, 0) AS completed,
-               p.last_attempted,
-               (SELECT COUNT(*) FROM sd_questions q WHERE q.topic_id = t.id) AS question_count
+               (SELECT COUNT(*) FROM sd_lessons l WHERE l.topic_id = t.id) AS lesson_count,
+               (SELECT COUNT(*)
+                  FROM sd_lesson_progress lp
+                  JOIN sd_lessons l ON l.id = lp.lesson_id
+                 WHERE l.topic_id = t.id AND lp.user_id = ? AND lp.completed = 1
+               ) AS lessons_completed
         FROM sd_topics t
-        LEFT JOIN sd_progress p ON p.topic_id = t.id AND p.user_id = ?
         ORDER BY t.part_num, t.position_order
         """,
         (user_id,),
     ).fetchall()
     conn.close()
+
     result = []
     for r in rows:
         d = dict(r)
-        d["completed"] = bool(d["completed"])
+        d["completed"] = d["lesson_count"] > 0 and d["lessons_completed"] >= d["lesson_count"]
         result.append(d)
     return result
 
@@ -55,124 +47,185 @@ def get_topic_by_slug(slug: str) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
-def start_sd_quiz(topic_slug: str, user_id: str) -> tuple[dict[str, Any] | None, str | None]:
+def get_chapter(topic_slug: str, user_id: str) -> tuple[dict[str, Any] | None, str | None]:
     topic = get_topic_by_slug(topic_slug)
     if not topic:
         return None, "Topic not found"
 
     conn = connect()
-    questions_raw = conn.execute(
-        "SELECT id, prompt, explanation FROM sd_questions WHERE topic_id = ?",
-        (topic["id"],),
+    rows = conn.execute(
+        """
+        SELECT l.id, l.slug, l.title, l.position_order,
+               (SELECT COUNT(*) FROM sd_questions q WHERE q.lesson_id = l.id) AS question_count,
+               COALESCE(lp.completed, 0) AS completed
+        FROM sd_lessons l
+        LEFT JOIN sd_lesson_progress lp ON lp.lesson_id = l.id AND lp.user_id = ?
+        WHERE l.topic_id = ?
+        ORDER BY l.position_order
+        """,
+        (user_id, topic["id"]),
     ).fetchall()
-
-    if not questions_raw:
-        conn.close()
-        return None, "No questions available for this topic"
-
-    all_q = [dict(q) for q in questions_raw]
-    for q in all_q:
-        choices = conn.execute(
-            "SELECT id, text, is_correct FROM sd_choices WHERE question_id = ?",
-            (q["id"],),
-        ).fetchall()
-        q["choices"] = [dict(c) for c in choices]
     conn.close()
 
-    n = min(SD_QUIZ_SIZE, len(all_q))
-    picked = random.sample(all_q, n)
-
-    quiz_questions: list[dict[str, Any]] = []
-    for q in picked:
-        shuffled = q["choices"][:]
-        random.shuffle(shuffled)
-        correct_index = next(i for i, c in enumerate(shuffled) if c["is_correct"])
-        quiz_questions.append(
-            {
-                "question_id": q["id"],
-                "prompt": q["prompt"],
-                "explanation": q["explanation"],
-                "choices": [c["text"] for c in shuffled],
-                "correct_index": correct_index,
-            }
-        )
-
-    session_id = str(uuid.uuid4())
-    payload = {
-        "type": "sd",
-        "topic_id": topic["id"],
-        "topic_slug": topic_slug,
-        "user_id": user_id,
-        "questions": quiz_questions,
-    }
-
-    conn = connect()
-    conn.execute(
-        "INSERT INTO quiz_sessions (id, payload_json, expires_at) VALUES (?, ?, ?)",
-        (session_id, json.dumps(payload), _expires_at()),
-    )
-    conn.commit()
-    conn.close()
-
-    client_questions = [
-        {"question_index": i, "prompt": q["prompt"], "choices": q["choices"]}
-        for i, q in enumerate(quiz_questions)
-    ]
+    lessons = []
+    for r in rows:
+        d = dict(r)
+        d["completed"] = bool(d["completed"])
+        lessons.append(d)
 
     return {
-        "session_id": session_id,
-        "topic_slug": topic_slug,
-        "topic_title": topic["title"],
-        "questions": client_questions,
+        "topic": {
+            "slug": topic["slug"],
+            "title": topic["title"],
+            "description": topic["description"],
+            "chapter_num": topic["chapter_num"],
+            "part_num": topic["part_num"],
+        },
+        "lessons": lessons,
     }, None
 
 
-def _load_session(session_id: str) -> dict[str, Any] | None:
+def get_lesson(lesson_slug: str, user_id: str) -> tuple[dict[str, Any] | None, str | None]:
     conn = connect()
-    row = conn.execute(
-        "SELECT payload_json, expires_at FROM quiz_sessions WHERE id = ?",
-        (session_id,),
+    lesson = conn.execute(
+        "SELECT * FROM sd_lessons WHERE slug = ?", (lesson_slug,)
+    ).fetchone()
+    if not lesson:
+        conn.close()
+        return None, "Lesson not found"
+    lesson = dict(lesson)
+
+    topic = conn.execute(
+        "SELECT slug, title FROM sd_topics WHERE id = ?", (lesson["topic_id"],)
+    ).fetchone()
+
+    # Linear neighbours within the same chapter, by position_order.
+    prev_row = conn.execute(
+        """
+        SELECT slug FROM sd_lessons
+        WHERE topic_id = ? AND position_order < ?
+        ORDER BY position_order DESC LIMIT 1
+        """,
+        (lesson["topic_id"], lesson["position_order"]),
+    ).fetchone()
+    next_row = conn.execute(
+        """
+        SELECT slug FROM sd_lessons
+        WHERE topic_id = ? AND position_order > ?
+        ORDER BY position_order ASC LIMIT 1
+        """,
+        (lesson["topic_id"], lesson["position_order"]),
+    ).fetchone()
+
+    q_rows = conn.execute(
+        "SELECT id, prompt FROM sd_questions WHERE lesson_id = ? ORDER BY position_order, id",
+        (lesson["id"],),
+    ).fetchall()
+
+    questions = []
+    for q in q_rows:
+        choices = conn.execute(
+            "SELECT id, text FROM sd_choices WHERE question_id = ? ORDER BY id",
+            (q["id"],),
+        ).fetchall()
+        # Shuffle so the correct answer isn't always in the same position.
+        # Order is irrelevant to grading, which is keyed on choice id.
+        shuffled = [{"id": c["id"], "text": c["text"]} for c in choices]
+        random.shuffle(shuffled)
+        # Note: is_correct is deliberately NOT sent to the client.
+        questions.append(
+            {
+                "id": q["id"],
+                "prompt": q["prompt"],
+                "choices": shuffled,
+            }
+        )
+
+    progress = conn.execute(
+        "SELECT completed FROM sd_lesson_progress WHERE lesson_id = ? AND user_id = ?",
+        (lesson["id"], user_id),
     ).fetchone()
     conn.close()
-    if not row:
-        return None
-    expires = datetime.fromisoformat(row["expires_at"])
-    if expires.tzinfo is None:
-        expires = expires.replace(tzinfo=timezone.utc)
-    if _utcnow() > expires:
-        return None
-    return json.loads(row["payload_json"])
+
+    return {
+        "id": lesson["id"],
+        "slug": lesson["slug"],
+        "title": lesson["title"],
+        "content": lesson["content"],
+        "topic_slug": topic["slug"] if topic else "",
+        "topic_title": topic["title"] if topic else "",
+        "prev_lesson_slug": prev_row["slug"] if prev_row else None,
+        "next_lesson_slug": next_row["slug"] if next_row else None,
+        "completed": bool(progress["completed"]) if progress else False,
+        "questions": questions,
+    }, None
 
 
-def grade_answer(
-    session_id: str, question_index: int, selected_index: int
-) -> tuple[bool, int | None, str | None, str | None]:
-    """Returns (correct, correct_index, explanation, error)."""
-    data = _load_session(session_id)
-    if not data:
-        return False, None, None, "invalid_or_expired_session"
-
-    questions = data["questions"]
-    if question_index < 0 or question_index >= len(questions):
-        return False, None, None, "bad_question_index"
-
-    q = questions[question_index]
-    correct = q["correct_index"] == selected_index
-    return correct, q["correct_index"], q.get("explanation", ""), None
-
-
-def save_progress(session_id: str, score: int, total: int, user_id: str) -> None:
-    data = _load_session(session_id)
-    if not data:
-        return
-
-    topic_id = data.get("topic_id")
-    if not topic_id:
-        return
-
-    completed = 1 if total > 0 and score >= total * 0.8 else 0
-
+def check_answer(question_id: int, choice_id: int) -> tuple[bool, int | None, str | None, str | None]:
+    """Returns (correct, correct_choice_id, explanation, error)."""
     conn = connect()
+    question = conn.execute(
+        "SELECT id, explanation FROM sd_questions WHERE id = ?", (question_id,)
+    ).fetchone()
+    if not question:
+        conn.close()
+        return False, None, None, "question_not_found"
+
+    correct_row = conn.execute(
+        "SELECT id FROM sd_choices WHERE question_id = ? AND is_correct = 1",
+        (question_id,),
+    ).fetchone()
+    chosen = conn.execute(
+        "SELECT is_correct FROM sd_choices WHERE id = ? AND question_id = ?",
+        (choice_id, question_id),
+    ).fetchone()
+    conn.close()
+
+    if chosen is None:
+        return False, None, None, "bad_choice"
+
+    correct_choice_id = correct_row["id"] if correct_row else None
+    is_correct = bool(chosen["is_correct"])
+    return is_correct, correct_choice_id, question["explanation"], None
+
+
+def complete_lesson(lesson_slug: str, user_id: str) -> tuple[bool, str | None]:
+    conn = connect()
+    lesson = conn.execute(
+        "SELECT id, topic_id FROM sd_lessons WHERE slug = ?", (lesson_slug,)
+    ).fetchone()
+    if not lesson:
+        conn.close()
+        return False, "Lesson not found"
+
+    conn.execute(
+        """
+        INSERT INTO sd_lesson_progress (user_id, lesson_id, completed, completed_at)
+        VALUES (?, ?, 1, datetime('now'))
+        ON CONFLICT(user_id, lesson_id) DO UPDATE SET
+            completed = 1,
+            completed_at = datetime('now')
+        """,
+        (user_id, lesson["id"]),
+    )
+    conn.commit()
+
+    # Recompute the parent chapter's completion from its lessons.
+    topic_id = lesson["topic_id"]
+    counts = conn.execute(
+        """
+        SELECT
+            (SELECT COUNT(*) FROM sd_lessons WHERE topic_id = ?) AS lesson_count,
+            (SELECT COUNT(*)
+               FROM sd_lesson_progress lp
+               JOIN sd_lessons l ON l.id = lp.lesson_id
+              WHERE l.topic_id = ? AND lp.user_id = ? AND lp.completed = 1
+            ) AS lessons_completed
+        """,
+        (topic_id, topic_id, user_id),
+    ).fetchone()
+    completed = 1 if counts["lesson_count"] > 0 and counts["lessons_completed"] >= counts["lesson_count"] else 0
+
     conn.execute(
         """
         INSERT INTO sd_progress (user_id, topic_id, score, total, completed, last_attempted)
@@ -180,10 +233,11 @@ def save_progress(session_id: str, score: int, total: int, user_id: str) -> None
         ON CONFLICT(user_id, topic_id) DO UPDATE SET
             score = excluded.score,
             total = excluded.total,
-            completed = MAX(completed, excluded.completed),
+            completed = excluded.completed,
             last_attempted = datetime('now')
         """,
-        (user_id, topic_id, score, total, completed),
+        (user_id, topic_id, counts["lessons_completed"], counts["lesson_count"], completed),
     )
     conn.commit()
     conn.close()
+    return True, None

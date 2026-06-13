@@ -339,6 +339,59 @@ body { margin: 0; background: var(--bg); }
   transition: width 0.3s ease;
 }
 
+/* Lesson teaching content (markdown prose shown before the questions) */
+.lesson-content {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.5rem;
+  line-height: 1.7;
+}
+
+.lesson-title {
+  margin: 0 0 1rem;
+  font-size: 1.4rem;
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.lesson-content p {
+  margin: 0 0 1rem;
+}
+
+.lesson-content p:last-child {
+  margin-bottom: 0;
+}
+
+.lesson-content strong {
+  color: var(--text-strong);
+  font-weight: 650;
+}
+
+.lesson-content ul,
+.lesson-content ol {
+  margin: 0 0 1rem;
+  padding-left: 1.4rem;
+}
+
+.lesson-content li {
+  margin-bottom: 0.4rem;
+}
+
+.lesson-content code {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.875em;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.lesson-content a {
+  color: var(--accent);
+}
+
 .question-card {
   background: var(--surface);
   border: 1px solid var(--border);

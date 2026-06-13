@@ -39,9 +39,20 @@ def init_schema(conn: sqlite3.Connection) -> None:
             prerequisites TEXT DEFAULT ''
         );
 
+        CREATE TABLE IF NOT EXISTS sd_lessons (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_id INTEGER NOT NULL REFERENCES sd_topics(id) ON DELETE CASCADE,
+            slug TEXT UNIQUE NOT NULL,
+            title TEXT NOT NULL,
+            content TEXT NOT NULL DEFAULT '',
+            position_order INTEGER NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS sd_questions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             topic_id INTEGER NOT NULL REFERENCES sd_topics(id) ON DELETE CASCADE,
+            lesson_id INTEGER REFERENCES sd_lessons(id) ON DELETE CASCADE,
+            position_order INTEGER NOT NULL DEFAULT 0,
             prompt TEXT NOT NULL,
             explanation TEXT NOT NULL DEFAULT ''
         );
@@ -62,6 +73,15 @@ def init_schema(conn: sqlite3.Connection) -> None:
             completed INTEGER NOT NULL DEFAULT 0,
             last_attempted TEXT DEFAULT (datetime('now')),
             UNIQUE(user_id, topic_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS sd_lesson_progress (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            lesson_id INTEGER NOT NULL REFERENCES sd_lessons(id) ON DELETE CASCADE,
+            completed INTEGER NOT NULL DEFAULT 0,
+            completed_at TEXT,
+            UNIQUE(user_id, lesson_id)
         );
         """
     )

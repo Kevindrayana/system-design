@@ -10,16 +10,16 @@ const PARTS: Record<number, { label: string; colorClass: string }> = {
 
 function statusClass(topic: SDTopic): string {
   if (topic.completed) return 'topic-card--done'
-  if (topic.total > 0) return 'topic-card--started'
+  if (topic.lessons_completed > 0) return 'topic-card--started'
   return ''
 }
 
 function StatusBadge({ topic }: { topic: SDTopic }) {
   if (topic.completed) {
-    return <span className="status-badge status-badge--done">✓ {topic.score}/{topic.total}</span>
+    return <span className="status-badge status-badge--done">✓ {topic.lessons_completed}/{topic.lesson_count}</span>
   }
-  if (topic.total > 0) {
-    return <span className="status-badge status-badge--started">{topic.score}/{topic.total}</span>
+  if (topic.lessons_completed > 0) {
+    return <span className="status-badge status-badge--started">{topic.lessons_completed}/{topic.lesson_count}</span>
   }
   return <span className="status-badge status-badge--new">New</span>
 }
@@ -51,7 +51,8 @@ export function Roadmap() {
         <p className="lede">
           Master distributed systems through{' '}
           <em>Designing Data-Intensive Applications</em> by Martin Kleppmann.
-          Each chapter is a 5-question quiz. Score ≥ 80% to mark it complete.
+          Each chapter is a short series of lessons — read the intuition, then
+          answer a few questions. Finish every lesson to complete the chapter.
         </p>
         {topics.length > 0 && (
           <div className="progress-summary">
@@ -79,7 +80,7 @@ export function Roadmap() {
               {partTopics.map((topic, idx) => (
                 <div key={topic.slug}>
                   <Link
-                    to={`/quiz/${topic.slug}`}
+                    to={`/chapter/${topic.slug}`}
                     className={`topic-card ${statusClass(topic)}`}
                   >
                     <div className="topic-card-left">
@@ -92,7 +93,7 @@ export function Roadmap() {
                     <div className="topic-card-right">
                       <StatusBadge topic={topic} />
                       <span className="topic-cta">
-                        {topic.total > 0 ? 'Retake →' : 'Start →'}
+                        {topic.lessons_completed > 0 ? 'Continue →' : 'Start →'}
                       </span>
                     </div>
                   </Link>
