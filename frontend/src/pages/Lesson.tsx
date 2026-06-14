@@ -23,11 +23,14 @@ export function Lesson() {
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<number | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
   const completionSaved = useRef(false)
 
   const total = lesson?.questions.length ?? 0
   const q = lesson?.questions[index]
+  // Once a question is answered correctly it locks; wrong answers let you retry.
+  const locked = feedback?.correct === true
 
   const load = useCallback(async () => {
     if (!slug) return
@@ -36,6 +39,7 @@ export function Lesson() {
     setIndex(0)
     setSelected(null)
     setFeedback(null)
+    setSubmitting(false)
     setDone(false)
     completionSaved.current = false
     try {
@@ -59,8 +63,10 @@ export function Lesson() {
   }, [done, slug])
 
   const handleSelect = useCallback(async (choiceId: number) => {
-    if (!slug || !q || selected !== null) return
+    if (!slug || !q || locked || submitting) return
     setSelected(choiceId)
+    setFeedback(null)
+    setSubmitting(true)
     try {
       const res = await submitAnswer(slug, q.id, choiceId)
       setFeedback({
@@ -70,8 +76,10 @@ export function Lesson() {
       })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error submitting answer')
+    } finally {
+      setSubmitting(false)
     }
-  }, [slug, q, selected])
+  }, [slug, q, locked, submitting])
 
   const advance = useCallback(() => {
     if (index + 1 >= total) {
@@ -87,17 +95,17 @@ export function Lesson() {
     const handler = (e: KeyboardEvent) => {
       if (!q) return
       const num = parseInt(e.key)
-      if (!isNaN(num) && num >= 1 && num <= q.choices.length && !feedback) {
+      if (!isNaN(num) && num >= 1 && num <= q.choices.length && !locked) {
         void handleSelect(q.choices[num - 1].id)
       }
-      if ((e.key === 'Enter' || e.key === ' ') && feedback) {
+      if ((e.key === 'Enter' || e.key === ' ') && locked) {
         e.preventDefault()
         advance()
       }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [q, feedback, handleSelect, advance])
+  }, [q, locked, handleSelect, advance])
 
   if (loading) return <div className="page"><p className="muted">Loading lesson…</p></div>
 
@@ -155,15 +163,18 @@ export function Lesson() {
                   <ol className="choices" type="A">
                     {q.choices.map((choice, i) => {
                       let cls = 'choice'
-                      if (feedback) {
-                        if (choice.id === feedback.correct_choice_id) cls += ' choice--correct'
-                        else if (choice.id === selected) cls += ' choice--wrong'
-                      } else if (choice.id === selected) {
+                      // Reveal the correct answer only once locked (answered correctly);
+                      // a wrong pick is marked red but the answer stays hidden for retry.
+                      if (locked && choice.id === feedback?.correct_choice_id) {
+                        cls += ' choice--correct'
+                      } else if (!locked && feedback && !feedback.correct && choice.id === selected) {
+                        cls += ' choice--wrong'
+                      } else if (!feedback && choice.id === selected) {
                         cls += ' choice--selected'
                       }
                       return (
                         <li key={choice.id}>
-                          <button className={cls} disabled={!!feedback} onClick={() => void handleSelect(choice.id)}>
+                          <button className={cls} disabled={locked} onClick={() => void handleSelect(choice.id)}>
                             <span className="choice-key">{i + 1}</span>
                             {choice.text}
                           </button>
@@ -172,11 +183,15 @@ export function Lesson() {
                     })}
                   </ol>
 
-                  {feedback && (
-                    <div className={`explanation ${feedback.correct ? 'explanation--correct' : 'explanation--wrong'}`}>
-                      <p className="explanation-verdict">
-                        {feedback.correct ? '✓ Correct' : '✗ Incorrect'}
-                      </p>
+                  {feedback && !feedback.correct && (
+                    <div className="explanation explanation--wrong">
+                      <p className="explanation-verdict">✗ Not quite — try again</p>
+                    </div>
+                  )}
+
+                  {feedback && feedback.correct && (
+                    <div className="explanation explanation--correct">
+                      <p className="explanation-verdict">✓ Correct</p>
                       {feedback.explanation && (
                         <p className="explanation-text">{feedback.explanation}</p>
                       )}

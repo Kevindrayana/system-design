@@ -190,6 +190,15 @@ body { margin: 0; background: var(--bg); }
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
 }
 
+/* Upcoming lessons look dimmed but stay clickable (soft gating). */
+.topic-card--locked {
+  opacity: 0.55;
+}
+
+.topic-card--locked:hover {
+  opacity: 1;
+}
+
 .topic-card-left {
   display: flex;
   align-items: flex-start;
@@ -264,6 +273,17 @@ body { margin: 0; background: var(--bg); }
   background: color-mix(in srgb, var(--ok) 12%, var(--surface));
   color: var(--ok);
   border: 1px solid color-mix(in srgb, var(--ok) 30%, var(--border));
+}
+
+.status-badge--locked {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.gating-hint {
+  font-size: 0.8125rem;
+  margin-top: 0.5rem;
 }
 
 .topic-cta {
