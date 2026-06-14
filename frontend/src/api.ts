@@ -43,17 +43,53 @@ export interface SDTopic {
   part_num: number
   position_order: number
   prerequisites: string
-  score: number
-  total: number
+  lesson_count: number
+  lessons_completed: number
   completed: boolean
-  last_attempted: string | null
-  question_count: number
 }
 
-export interface SDQuestion {
-  question_index: number
+export interface SDLessonSummary {
+  id: number
+  slug: string
+  title: string
+  position_order: number
+  question_count: number
+  completed: boolean
+}
+
+export interface SDChapter {
+  topic: {
+    slug: string
+    title: string
+    description: string
+    chapter_num: number
+    part_num: number
+  }
+  lessons: SDLessonSummary[]
+}
+
+export interface SDChoice {
+  id: number
+  text: string
+}
+
+export interface SDLessonQuestion {
+  id: number
   prompt: string
-  choices: string[]
+  choices: SDChoice[]
+}
+
+export interface SDLesson {
+  id: number
+  slug: string
+  title: string
+  content: string
+  topic_slug: string
+  topic_title: string
+  prev_lesson_slug: string | null
+  next_lesson_slug: string | null
+  completed: boolean
+  questions: SDLessonQuestion[]
 }
 
 export async function fetchTopics() {
@@ -61,42 +97,37 @@ export async function fetchTopics() {
   return parseJson<{ topics: SDTopic[] }>(res)
 }
 
-export async function startQuiz(topicSlug: string) {
-  const res = await fetch(`${base}/api/quiz/start`, {
-    method: 'POST',
-    headers: withUser({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ topic_slug: topicSlug }),
+export async function fetchChapter(topicSlug: string) {
+  const res = await fetch(`${base}/api/chapters/${encodeURIComponent(topicSlug)}`, {
+    headers: withUser(),
   })
-  return parseJson<{
-    session_id: string
-    topic_slug: string
-    topic_title: string
-    questions: SDQuestion[]
-  }>(res)
+  return parseJson<SDChapter>(res)
+}
+
+export async function fetchLesson(lessonSlug: string) {
+  const res = await fetch(`${base}/api/lessons/${encodeURIComponent(lessonSlug)}`, {
+    headers: withUser(),
+  })
+  return parseJson<SDLesson>(res)
 }
 
 export async function submitAnswer(
-  sessionId: string,
-  questionIndex: number,
-  selectedIndex: number,
+  lessonSlug: string,
+  questionId: number,
+  choiceId: number,
 ) {
-  const res = await fetch(`${base}/api/quiz/answer`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      session_id: sessionId,
-      question_index: questionIndex,
-      selected_index: selectedIndex,
-    }),
-  })
-  return parseJson<{ correct: boolean; correct_index: number; explanation: string }>(res)
-}
-
-export async function completeQuiz(sessionId: string, score: number, total: number) {
-  const res = await fetch(`${base}/api/quiz/complete`, {
+  const res = await fetch(`${base}/api/lessons/${encodeURIComponent(lessonSlug)}/answer`, {
     method: 'POST',
     headers: withUser({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ session_id: sessionId, score, total }),
+    body: JSON.stringify({ question_id: questionId, choice_id: choiceId }),
+  })
+  return parseJson<{ correct: boolean; correct_choice_id: number; explanation: string }>(res)
+}
+
+export async function completeLesson(lessonSlug: string) {
+  const res = await fetch(`${base}/api/lessons/${encodeURIComponent(lessonSlug)}/complete`, {
+    method: 'POST',
+    headers: withUser({ 'Content-Type': 'application/json' }),
   })
   return parseJson<{ ok: boolean }>(res)
 }

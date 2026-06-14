@@ -1,7 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Roadmap } from './pages/Roadmap'
-import { SDQuiz } from './pages/SDQuiz'
+import { Chapter } from './pages/Chapter'
+import { Lesson } from './pages/Lesson'
 
 export default function App() {
   return (
@@ -9,7 +10,8 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Roadmap />} />
-          <Route path="/quiz/:slug" element={<SDQuiz />} />
+          <Route path="/chapter/:slug" element={<Chapter />} />
+          <Route path="/lesson/:slug" element={<Lesson />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
