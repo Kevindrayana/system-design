@@ -191,6 +191,43 @@ LESSONS: dict[str, list[dict]] = {
             ],
         },
         {
+            "slug": "hardware-vs-software-faults",
+            "title": "Hardware vs. Software Faults",
+            "content": (
+                "Not all faults are alike. **Hardware faults** — a dead disk, a faulty RAM "
+                "stick, an unplugged cable — are mostly **random and independent**. One machine "
+                "failing tells you nothing about the next, so we mask them with **redundancy**: "
+                "RAID arrays, dual power supplies, multiple servers.\n\n"
+                "**Software faults** are sneakier. A bug triggered by a specific input, a runaway "
+                "process eating memory, a cascading failure where one slow service drags down the "
+                "rest — these are **systematic** and **correlated**. Redundancy doesn't help, "
+                "because the same bug exists on every node. They're harder to anticipate and tend "
+                "to cause many components to fail *together*."
+            ),
+            "questions": [
+                {
+                    "prompt": "Why does adding redundant hardware help with hardware faults but not with software faults?",
+                    "explanation": "Hardware faults are largely random and independent, so a spare component is unlikely to fail at the same moment. Software faults are systematic — the same bug lives on every node — so redundant copies all fail together.",
+                    "choices": _c(
+                        "Hardware faults are random and independent; software bugs are systematic and exist identically on every redundant node.",
+                        "Hardware is more expensive, so redundancy is only justified there.",
+                        "Software faults never cause outages, so redundancy is unnecessary.",
+                        "Redundant hardware automatically patches software bugs.",
+                    ),
+                },
+                {
+                    "prompt": "Which of these is characteristic of a software fault rather than a hardware fault?",
+                    "explanation": "A cascading failure triggered by a specific condition is systematic and correlated across nodes — a hallmark of software faults. A single random disk failure is the classic independent hardware fault.",
+                    "choices": _c(
+                        "A cascading failure where one slow service drags down many others.",
+                        "A single hard drive failing after years of use.",
+                        "A RAM stick developing a bit error.",
+                        "A power supply burning out in one server.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "describing-load-and-latency",
             "title": "Describing Load and Latency",
             "content": (
@@ -233,6 +270,43 @@ LESSONS: dict[str, list[dict]] = {
                         "Scaling horizontally by manually adding commodity hardware.",
                         "Surviving hardware failures without data loss.",
                         "Scaling vertically by upgrading individual machine sizes.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "scaling-up-vs-scaling-out",
+            "title": "Scaling Up vs. Scaling Out",
+            "content": (
+                "When load grows, you have two directions to grow in. **Scaling up** (vertical) "
+                "means a bigger machine — more CPU, more RAM. It's simple, but there's a ceiling, "
+                "and the biggest machines cost disproportionately more.\n\n"
+                "**Scaling out** (horizontal) means spreading load across many commodity machines "
+                "— a **shared-nothing** architecture. It scales much further and is cheaper per "
+                "unit, but distributing state across nodes introduces all the hard problems in the "
+                "rest of this book: replication, partitioning, and consensus.\n\n"
+                "Real systems usually blend both: scale up the easy way until it hurts, then scale "
+                "out where you must."
+            ),
+            "questions": [
+                {
+                    "prompt": "What is the main limitation of 'scaling up' (vertical scaling)?",
+                    "explanation": "Vertical scaling is simple but hits a hard ceiling — there's a largest machine you can buy — and cost grows disproportionately as you approach it.",
+                    "choices": _c(
+                        "There's an upper limit to how big one machine can get, and top-end hardware costs disproportionately more.",
+                        "It requires rewriting the application to be distributed.",
+                        "It always loses data when the machine restarts.",
+                        "It cannot be combined with horizontal scaling.",
+                    ),
+                },
+                {
+                    "prompt": "What does a 'shared-nothing' architecture refer to?",
+                    "explanation": "Shared-nothing spreads load across many independent machines that don't share memory or disk, coordinating over the network — the basis of horizontal scaling.",
+                    "choices": _c(
+                        "Many independent machines that don't share memory or disk, coordinating over the network.",
+                        "A single powerful server that shares its resources among all users.",
+                        "Machines that share one disk to stay consistent.",
+                        "An architecture with no redundancy at all.",
                     ),
                 },
             ],
@@ -313,6 +387,44 @@ LESSONS: dict[str, list[dict]] = {
             ],
         },
         {
+            "slug": "many-to-one-and-many-to-many",
+            "title": "Many-to-One & Many-to-Many Relationships",
+            "content": (
+                "Should a city be stored as the plain text `\"San Francisco\"` in every record, or "
+                "as an **ID** pointing to a single cities table? Using an ID is **normalization**. "
+                "The ID never changes, so you update the human-readable name in one place, avoid "
+                "inconsistencies, and save space. That's a **many-to-one** relationship: many "
+                "people, one city.\n\n"
+                "Normalizing requires **joins** to resolve IDs back into names. Relational "
+                "databases do joins easily; document databases handle them weakly, which is why "
+                "the document model struggles as **many-to-many** relationships appear. Real apps "
+                "tend to grow *more* interconnected over time, so many-to-many links show up sooner "
+                "than you'd expect."
+            ),
+            "questions": [
+                {
+                    "prompt": "Why does storing an ID instead of duplicated text (normalization) help?",
+                    "explanation": "An ID is stable and meaningless on its own, so the human-readable value it points to lives in exactly one place — update it once, avoid inconsistencies, and save space.",
+                    "choices": _c(
+                        "The referenced value lives in one place, so updates stay consistent and storage is reduced.",
+                        "IDs are always faster to read than text.",
+                        "It removes the need for any joins.",
+                        "It lets the database skip schema validation.",
+                    ),
+                },
+                {
+                    "prompt": "Why do many-to-many relationships tend to favor the relational model over the document model?",
+                    "explanation": "Resolving many-to-many links requires joins, which relational databases do well and document databases handle weakly — so as data grows interconnected, the relational model fits better.",
+                    "choices": _c(
+                        "They require joins to follow references, which relational databases handle well and document databases do not.",
+                        "Document databases cannot store more than one relationship.",
+                        "Many-to-many relationships never need to be queried.",
+                        "Relational databases forbid duplicated data entirely.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "schema-on-read-vs-write",
             "title": "Schema-on-Read vs. Schema-on-Write",
             "content": (
@@ -345,6 +457,43 @@ LESSONS: dict[str, list[dict]] = {
                         "Garbage collection — unused data is reclaimed automatically.",
                         "Lazy evaluation — values are computed only when needed.",
                         "Reflection — types are discovered at runtime by inspection.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "normalization-vs-denormalization",
+            "title": "Normalization vs. Denormalization",
+            "content": (
+                "Normalization (store each fact once, reference it by ID) keeps writes simple and "
+                "data consistent — but reads pay for it with joins. **Denormalization** makes the "
+                "opposite bet: deliberately *duplicate* data so a read can grab everything in one "
+                "shot, no joins needed.\n\n"
+                "The cost is write complexity: when a duplicated value changes, you must update "
+                "**every copy**, or risk inconsistency. So it's a classic trade-off — normalize for "
+                "consistency and cheap writes, denormalize for read speed. Read-heavy systems (and "
+                "caches, search indexes, materialized views) lean toward denormalization; you "
+                "accept harder writes to make the common read path fast."
+            ),
+            "questions": [
+                {
+                    "prompt": "What is the main cost of denormalizing (duplicating) data?",
+                    "explanation": "Duplicated values must be kept in sync: when one changes, every copy needs updating, or the data becomes inconsistent. You trade write complexity for faster reads.",
+                    "choices": _c(
+                        "Every duplicated copy must be updated on change, or the data becomes inconsistent.",
+                        "Reads become much slower because of extra joins.",
+                        "The database can no longer store the data at all.",
+                        "It permanently disables schema validation.",
+                    ),
+                },
+                {
+                    "prompt": "When is denormalization typically the right call?",
+                    "explanation": "When reads dominate and you want to avoid joins on the hot path, duplicating data lets a single read fetch everything — at the price of more complex writes.",
+                    "choices": _c(
+                        "In read-heavy systems where avoiding joins on the common read path is worth the harder writes.",
+                        "When writes vastly outnumber reads.",
+                        "When you want to guarantee zero data duplication.",
+                        "When the dataset is too small to matter.",
                     ),
                 },
             ],
@@ -388,6 +537,43 @@ LESSONS: dict[str, list[dict]] = {
     ],
 
     "storage-and-retrieval": [
+        {
+            "slug": "indexes-the-read-write-tradeoff",
+            "title": "Indexes: The Read/Write Trade-off",
+            "content": (
+                "An **index** is an extra data structure that makes reads faster by letting you "
+                "find rows without scanning the whole table — like the index at the back of a book.\n\n"
+                "But indexes aren't free. Every index must be **updated on every write**, because "
+                "the new data has to be reflected in the index too. So there's a fundamental "
+                "trade-off: **indexes speed up reads but slow down writes**.\n\n"
+                "That's why databases don't index everything automatically — you choose indexes "
+                "based on your query patterns. The simplest index is a hash map from key to a "
+                "byte-offset on disk; the storage engines in the next lessons are all clever "
+                "answers to 'how do we index huge data efficiently?'"
+            ),
+            "questions": [
+                {
+                    "prompt": "What is the fundamental trade-off introduced by adding an index?",
+                    "explanation": "An index accelerates reads but must be updated on every write, so it slows writes down. You add indexes deliberately, based on which queries need to be fast.",
+                    "choices": _c(
+                        "Indexes make reads faster but make writes slower, since every write must also update the index.",
+                        "Indexes make writes faster but reads slower.",
+                        "Indexes make both reads and writes faster for free.",
+                        "Indexes only affect how data is displayed, not performance.",
+                    ),
+                },
+                {
+                    "prompt": "Why don't databases automatically index every column?",
+                    "explanation": "Because each extra index adds write overhead and storage. Indexes are chosen to match query patterns, balancing read speedups against the write cost.",
+                    "choices": _c(
+                        "Each index adds write and storage overhead, so they're chosen to match actual query patterns.",
+                        "Databases are technically unable to maintain more than one index.",
+                        "Indexing every column would violate ACID.",
+                        "Extra indexes make reads slower, which defeats their purpose.",
+                    ),
+                },
+            ],
+        },
         {
             "slug": "lsm-trees-vs-btrees",
             "title": "LSM-Trees vs. B-Trees",
@@ -471,6 +657,45 @@ LESSONS: dict[str, list[dict]] = {
             ],
         },
         {
+            "slug": "oltp-vs-olap",
+            "title": "OLTP vs. OLAP",
+            "content": (
+                "Databases serve two very different workloads.\n\n"
+                "**OLTP** (Online Transaction Processing) is the day-to-day app traffic: look up a "
+                "user, place an order, update a balance. Lots of small reads and writes, keyed by "
+                "primary key, latency-sensitive.\n\n"
+                "**OLAP** (Online Analytics Processing) is business intelligence: 'what were total "
+                "sales per region last quarter?' A few queries that each scan **millions of rows** "
+                "but touch only a handful of columns.\n\n"
+                "These needs are so different that companies copy data from their OLTP databases "
+                "into a separate **data warehouse** optimized for OLAP — so heavy analytics never "
+                "slow down the live transactional system. The storage layout that makes OLAP fast "
+                "is the subject of the next lesson."
+            ),
+            "questions": [
+                {
+                    "prompt": "Which best describes an OLAP (analytics) query?",
+                    "explanation": "OLAP queries scan very many rows but read only a few columns to compute aggregates — unlike OLTP's small, key-based reads and writes.",
+                    "choices": _c(
+                        "It scans millions of rows but reads only a few columns to compute an aggregate.",
+                        "It looks up and updates a single record by primary key.",
+                        "It inserts one new row per user action.",
+                        "It always returns exactly one row.",
+                    ),
+                },
+                {
+                    "prompt": "Why do companies copy data into a separate data warehouse for analytics?",
+                    "explanation": "So heavy analytical scans run on a system tuned for them, without competing for resources with and slowing down the latency-sensitive OLTP database that runs the live application.",
+                    "choices": _c(
+                        "To keep heavy analytics from slowing down the latency-sensitive OLTP system, using a layout tuned for scans.",
+                        "Because OLTP databases cannot store historical data.",
+                        "Because warehouses are the only systems that support SQL.",
+                        "To avoid ever having to back up the main database.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "column-oriented-storage",
             "title": "Column-Oriented Storage for Analytics",
             "content": (
@@ -509,6 +734,44 @@ LESSONS: dict[str, list[dict]] = {
     ],
 
     "encoding-and-evolution": [
+        {
+            "slug": "why-encoding-matters",
+            "title": "Why Encoding Matters",
+            "content": (
+                "In memory, data lives in objects, structs, lists — structures full of pointers "
+                "that only make sense to one running process. To **write data to a file** or **send "
+                "it over the network**, you must translate it into a self-contained sequence of "
+                "bytes. That translation is **encoding** (a.k.a. serialization or marshalling); the "
+                "reverse is **decoding**.\n\n"
+                "This matters because the in-memory format and the on-the-wire format have different "
+                "goals — pointers are meaningless outside the process, so they can't just be copied. "
+                "And once data is encoded and stored, it may be read back *years* later by a "
+                "*different* version of your code, which is exactly why the format you choose has to "
+                "support change over time."
+            ),
+            "questions": [
+                {
+                    "prompt": "What is 'encoding' (serialization)?",
+                    "explanation": "Encoding translates in-memory objects (full of process-specific pointers) into a self-contained byte sequence that can be written to disk or sent over the network. Decoding reverses it.",
+                    "choices": _c(
+                        "Translating in-memory objects into a self-contained sequence of bytes for storage or transmission.",
+                        "Compressing data to take up less disk space.",
+                        "Encrypting data so it can't be read in transit.",
+                        "Indexing data so it can be searched quickly.",
+                    ),
+                },
+                {
+                    "prompt": "Why can't in-memory pointers simply be written to disk as-is?",
+                    "explanation": "Pointers refer to memory addresses meaningful only to the running process. Once the process ends or the data moves to another machine, those addresses are meaningless, so the data must be re-encoded into a self-contained form.",
+                    "choices": _c(
+                        "Pointers reference addresses meaningful only to the running process, so they're meaningless elsewhere.",
+                        "Disks cannot physically store pointer values.",
+                        "Pointers are always encrypted by the operating system.",
+                        "Pointers take up too much space to store.",
+                    ),
+                },
+            ],
+        },
         {
             "slug": "backward-and-forward-compatibility",
             "title": "Backward and Forward Compatibility",
@@ -578,6 +841,46 @@ LESSONS: dict[str, list[dict]] = {
                         "Text formats are always safer; binary formats can cause data corruption.",
                         "Binary formats support more data types; text formats only handle strings.",
                         "Text formats are faster because they skip the encoding/decoding step.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "modes-of-dataflow",
+            "title": "Modes of Dataflow",
+            "content": (
+                "How does encoded data get from one process to another? DDIA names three **modes "
+                "of dataflow**:\n\n"
+                "- **Through a database** — the process that writes is decoupled in *time* from the "
+                "one that reads. The reader might be a future version of the same app, so the data "
+                "outlives the code that wrote it.\n"
+                "- **Through service calls** (REST/RPC) — one process asks another directly and "
+                "waits for a reply, decoupled across machines.\n"
+                "- **Through async message passing** — a **message broker** (like Kafka or "
+                "RabbitMQ) sits in between: the sender 'fires and forgets', the broker buffers, and "
+                "the receiver consumes later.\n\n"
+                "Each mode still needs forward/backward compatibility, because sender and receiver "
+                "evolve independently."
+            ),
+            "questions": [
+                {
+                    "prompt": "What is a key advantage of passing data through an asynchronous message broker?",
+                    "explanation": "The broker buffers messages, decoupling sender and receiver: the sender doesn't wait for the receiver, and the receiver can consume later — improving resilience to spikes and downstream slowness.",
+                    "choices": _c(
+                        "It decouples sender and receiver — the broker buffers messages so the sender needn't wait and the receiver can consume later.",
+                        "It guarantees the receiver processes messages before the sender continues.",
+                        "It removes the need for any data encoding.",
+                        "It makes forward and backward compatibility unnecessary.",
+                    ),
+                },
+                {
+                    "prompt": "When data flows 'through a database', why must encoding support compatibility over time?",
+                    "explanation": "Data written now may be read much later by a newer (or older) version of the code, so the stored encoding must remain readable as the application evolves — the data outlives the code that wrote it.",
+                    "choices": _c(
+                        "Stored data may be read later by a different code version, so it must stay readable as the app evolves.",
+                        "Databases re-encode all rows every night automatically.",
+                        "Reads and writes always use the exact same code version.",
+                        "Databases never keep data long enough for it to matter.",
                     ),
                 },
             ],
@@ -658,6 +961,44 @@ LESSONS: dict[str, list[dict]] = {
             ],
         },
         {
+            "slug": "handling-node-outages-and-failover",
+            "title": "Handling Node Outages & Failover",
+            "content": (
+                "Nodes fail, so replication has to cope. When a **follower** dies, recovery is easy: "
+                "on restart it knows the last change it processed, then requests everything since "
+                "from the leader and catches up. (Adding a brand-new follower works the same way — "
+                "snapshot plus the changes since.)\n\n"
+                "When the **leader** dies, it's harder. The system must perform **failover**: detect "
+                "the leader is gone, promote a follower, and redirect writes to it. Failover is full "
+                "of pitfalls — an async replica promoted as leader may be **missing recent writes**, "
+                "two nodes may both think they're leader (**split brain**), and choosing the right "
+                "timeout to declare a leader dead is genuinely tricky. Automatic failover is "
+                "convenient but dangerous."
+            ),
+            "questions": [
+                {
+                    "prompt": "How does a follower recover after a crash?",
+                    "explanation": "A follower keeps a log of the changes it has applied, so on restart it knows the last one it saw and asks the leader for everything since, then catches up.",
+                    "choices": _c(
+                        "It asks the leader for all changes since the last one it processed, and catches up.",
+                        "It must copy the entire dataset again from scratch.",
+                        "It is permanently removed and replaced by a new node.",
+                        "It promotes itself to leader automatically.",
+                    ),
+                },
+                {
+                    "prompt": "What is a danger of promoting an asynchronous follower during leader failover?",
+                    "explanation": "An async follower may not have received the leader's most recent writes. If it's promoted, those acknowledged writes can be lost, and conflicts arise if the old leader returns.",
+                    "choices": _c(
+                        "The promoted follower may be missing the leader's most recent writes, losing acknowledged data.",
+                        "Followers can never be promoted to leaders.",
+                        "Failover always doubles write latency permanently.",
+                        "The old leader's data is automatically merged with no conflicts.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "replication-lag-and-read-your-writes",
             "title": "Replication Lag and Reading Your Own Writes",
             "content": (
@@ -689,6 +1030,44 @@ LESSONS: dict[str, list[dict]] = {
                         "All users immediately see your writes across every replica.",
                         "Writes are acknowledged only after they appear on all replicas.",
                         "Every read from any replica returns the globally most recent value.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "replication-logs",
+            "title": "How Replication Travels: The Log",
+            "content": (
+                "How does a leader actually tell followers what changed? Through a **replication "
+                "log**, and the format matters:\n\n"
+                "- **Statement-based**: ship the literal SQL (`UPDATE ... SET ...`). Compact, but "
+                "**dangerous** — nondeterministic functions like `NOW()` or `RAND()` produce "
+                "different results on each replica.\n"
+                "- **Write-ahead log (WAL) shipping**: ship the low-level byte changes. Accurate, "
+                "but tightly coupled to the storage engine, making version upgrades painful.\n"
+                "- **Logical (row-based) log**: ship a description of each changed row. Decoupled "
+                "from the storage internals, so it survives engine upgrades and is also perfect for "
+                "feeding *other* systems — this is the basis of **change data capture**."
+            ),
+            "questions": [
+                {
+                    "prompt": "Why is statement-based replication risky?",
+                    "explanation": "Replaying the literal statement can diverge across replicas when it contains nondeterministic elements like NOW() or RAND(), which evaluate differently on each node.",
+                    "choices": _c(
+                        "Nondeterministic functions like NOW() or RAND() produce different results on each replica.",
+                        "SQL statements are too large to send over the network.",
+                        "Followers cannot parse SQL.",
+                        "It can only replicate reads, not writes.",
+                    ),
+                },
+                {
+                    "prompt": "What advantage does a logical (row-based) replication log have over WAL shipping?",
+                    "explanation": "A logical log describes row changes independently of the storage engine's internal byte format, so it survives engine version upgrades and can also feed external systems (change data capture).",
+                    "choices": _c(
+                        "It's decoupled from storage-engine internals, so it survives upgrades and can feed other systems.",
+                        "It is always smaller than every other format.",
+                        "It removes the need for a leader entirely.",
+                        "It guarantees synchronous replication.",
                     ),
                 },
             ],
@@ -734,6 +1113,44 @@ LESSONS: dict[str, list[dict]] = {
 
     "partitioning": [
         {
+            "slug": "why-partition",
+            "title": "Why Partition at All?",
+            "content": (
+                "Replication copies the *whole* dataset to every node — great for availability, but "
+                "it doesn't help if the data is simply **too big for one machine**, or if the write "
+                "load exceeds what a single node can handle.\n\n"
+                "**Partitioning** (a.k.a. sharding) splits the data into pieces and puts different "
+                "pieces on different nodes. Now each node owns only a slice, so total capacity and "
+                "throughput scale with the number of nodes.\n\n"
+                "Partitioning and replication are **complementary**, not alternatives: you partition "
+                "to spread the data, then replicate each partition across a few nodes for fault "
+                "tolerance. The central challenge is deciding *which* records go on *which* "
+                "partition — the topic of the next lessons."
+            ),
+            "questions": [
+                {
+                    "prompt": "What problem does partitioning solve that replication alone does not?",
+                    "explanation": "Replication copies the entire dataset to each node, so it can't handle data or write volume that exceeds a single machine. Partitioning splits the data so each node holds only a slice.",
+                    "choices": _c(
+                        "Datasets or write loads too large for a single machine, by splitting data across nodes.",
+                        "Protecting against a node failing and losing data.",
+                        "Making reads return the most recent write.",
+                        "Encrypting data at rest.",
+                    ),
+                },
+                {
+                    "prompt": "How do partitioning and replication relate?",
+                    "explanation": "They're complementary: data is partitioned across nodes for scale, and each partition is replicated across several nodes for fault tolerance.",
+                    "choices": _c(
+                        "They're complementary — data is partitioned for scale, and each partition is replicated for fault tolerance.",
+                        "They are alternatives; you pick one or the other.",
+                        "Replication makes partitioning impossible.",
+                        "Partitioning removes the need for any replicas.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "key-range-vs-hash-partitioning",
             "title": "Key-Range vs. Hash Partitioning",
             "content": (
@@ -765,6 +1182,43 @@ LESSONS: dict[str, list[dict]] = {
                         "It ensures all related data is co-located on the same node.",
                         "It eliminates the need for rebalancing when nodes join or leave.",
                         "It makes secondary index queries faster by grouping similar values.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "hot-keys-and-skew",
+            "title": "Skewed Workloads & Hot Keys",
+            "content": (
+                "Even with a good partitioning scheme, one key can ruin your day. If a single value "
+                "is wildly more popular than the rest — a celebrity's account, a viral post — every "
+                "request for it hammers the **one partition** that holds it. That partition becomes "
+                "a **hot spot**, while the others sit idle. This is **skew**.\n\n"
+                "Hashing the key doesn't help here: the same hot key still hashes to the same single "
+                "partition. There's no automatic fix. A common manual technique is to **add a random "
+                "prefix or suffix** to the hot key, splitting its reads/writes across, say, 100 "
+                "partitions. The cost: reads now have to gather from all 100 sub-keys and combine "
+                "them — so you only do this for the few keys that are genuinely hot."
+            ),
+            "questions": [
+                {
+                    "prompt": "Why doesn't hash partitioning fix a single hot key?",
+                    "explanation": "Hashing spreads different keys evenly, but one specific key always hashes to the same partition — so all traffic for that hot key still lands on one node.",
+                    "choices": _c(
+                        "A single key always hashes to the same partition, so all its traffic still hits one node.",
+                        "Hashing only works for numeric keys.",
+                        "Hash partitioning has no effect on where keys land.",
+                        "Hot keys are automatically replicated to every partition.",
+                    ),
+                },
+                {
+                    "prompt": "What is the trade-off of adding a random prefix to split a hot key?",
+                    "explanation": "Splitting the hot key across many sub-keys spreads the write load, but any read for that key must now query all the sub-keys and combine the results.",
+                    "choices": _c(
+                        "Writes spread out, but reads must query all the sub-keys and combine the results.",
+                        "It permanently corrupts the hot key's data.",
+                        "It makes every key in the system slower.",
+                        "It removes the ability to ever read the key again.",
                     ),
                 },
             ],
@@ -881,6 +1335,44 @@ LESSONS: dict[str, list[dict]] = {
             ],
         },
         {
+            "slug": "durability-and-its-limits",
+            "title": "Durability & What Can Still Go Wrong",
+            "content": (
+                "**Durability** is the 'D' in ACID: once a transaction commits, its data won't be "
+                "lost, even if the machine crashes. On a single node this means writing to "
+                "**non-volatile storage** (disk/SSD), usually backed by a write-ahead log so a crash "
+                "mid-write can be recovered.\n\n"
+                "But durability is never absolute. A disk can develop bad sectors; data sitting on "
+                "disk can silently corrupt (**bit rot**); fsync bugs and power loss at the wrong "
+                "moment can lose 'committed' writes; and in replicated systems, a write "
+                "acknowledged by the leader can vanish if it hadn't reached any follower before the "
+                "leader died. Durability is really about **reducing risk** with multiple "
+                "techniques — disk, replication, and backups — not eliminating it."
+            ),
+            "questions": [
+                {
+                    "prompt": "What does durability guarantee on a single-node database?",
+                    "explanation": "Durability means a committed transaction's data survives a crash, achieved by writing to non-volatile storage (disk/SSD), typically via a write-ahead log for crash recovery.",
+                    "choices": _c(
+                        "Once committed, the data survives a crash because it's on non-volatile storage.",
+                        "Committed data is held in RAM for fast access.",
+                        "Transactions can never be rolled back.",
+                        "Concurrent transactions can't interfere.",
+                    ),
+                },
+                {
+                    "prompt": "Why is durability best thought of as risk reduction rather than an absolute guarantee?",
+                    "explanation": "Disks corrupt, fsync bugs and power loss can lose writes, and a leader-acknowledged write can disappear if no follower received it — so durability combines disk, replication, and backups to lower risk, not erase it.",
+                    "choices": _c(
+                        "Disks can corrupt and acknowledged writes can still be lost, so multiple techniques only reduce the risk.",
+                        "Durability has no failure modes at all.",
+                        "Only replication, never disks, provides any durability.",
+                        "Durability guarantees data survives even total data-center destruction.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "isolation-levels-and-anomalies",
             "title": "Isolation Levels and Their Anomalies",
             "content": (
@@ -913,6 +1405,44 @@ LESSONS: dict[str, list[dict]] = {
                         "A row disappears and reappears between two reads in the same transaction.",
                         "A read returns NULL for data deleted by a concurrent transaction.",
                         "A read sees another transaction's uncommitted data.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "snapshot-isolation-and-mvcc",
+            "title": "Snapshot Isolation & MVCC",
+            "content": (
+                "**Snapshot isolation** is one of the most useful isolation levels: each transaction "
+                "reads from a **consistent snapshot** of the database, frozen at the moment it "
+                "started. It sees all data committed before then — and *none* of the changes made by "
+                "transactions still running. This is ideal for long-running read queries (backups, "
+                "analytics) that shouldn't be disturbed by concurrent writes.\n\n"
+                "The trick that makes it work is **MVCC** (multi-version concurrency control): the "
+                "database keeps **several versions** of each row at once. A reader is shown the "
+                "version that was current when it started, while writers create new versions. "
+                "Because **readers never block writers and writers never block readers**, you get "
+                "strong consistency for reads without sacrificing concurrency."
+            ),
+            "questions": [
+                {
+                    "prompt": "What does a transaction see under snapshot isolation?",
+                    "explanation": "It reads from a consistent snapshot as of its start time: everything committed before it began, and none of the in-flight changes from concurrent transactions.",
+                    "choices": _c(
+                        "A consistent snapshot as of when it started — all earlier commits, none of the concurrent in-flight changes.",
+                        "Only data committed after it started.",
+                        "The very latest value of every row at read time.",
+                        "Uncommitted changes from all other transactions.",
+                    ),
+                },
+                {
+                    "prompt": "How does MVCC let snapshot isolation avoid blocking?",
+                    "explanation": "By keeping multiple versions of each row, readers are served the version current at their start time while writers add new versions — so readers never block writers and vice versa.",
+                    "choices": _c(
+                        "It keeps multiple row versions, so readers and writers never block each other.",
+                        "It locks every row a transaction touches until commit.",
+                        "It runs all transactions one at a time.",
+                        "It stores only the single latest version of each row.",
                     ),
                 },
             ],
@@ -959,6 +1489,43 @@ LESSONS: dict[str, list[dict]] = {
 
     "distributed-systems-trouble": [
         {
+            "slug": "unreliable-networks",
+            "title": "Unreliable Networks",
+            "content": (
+                "Distributed systems talk over the network, and the network gives **no timing "
+                "guarantees**. When you send a request and hear nothing back, you **cannot tell "
+                "why**: the request may have been lost, the remote node may be down, the reply may "
+                "be delayed, or the node processed it and the *response* got lost.\n\n"
+                "All you have is the **timeout** — wait a while, then assume failure. But a timeout "
+                "is just a guess. Too short and you'll wrongly declare a healthy-but-slow node dead "
+                "(and maybe act twice on a request that did succeed); too long and you're slow to "
+                "react to real failures. This fundamental uncertainty — you can't distinguish 'slow' "
+                "from 'dead' — is the root of nearly every hard problem in distributed systems."
+            ),
+            "questions": [
+                {
+                    "prompt": "When a request gets no response, what can you conclude about the remote node?",
+                    "explanation": "Nothing definite: the request or its reply may have been lost, delayed, or the node may be down or simply slow. The network doesn't tell you which.",
+                    "choices": _c(
+                        "Nothing for certain — the request or reply may be lost or delayed, or the node may be down or just slow.",
+                        "The node is definitely down.",
+                        "The request definitely never arrived.",
+                        "The node definitely crashed after processing it.",
+                    ),
+                },
+                {
+                    "prompt": "What is the risk of setting a timeout too short?",
+                    "explanation": "A short timeout can declare a healthy but momentarily slow node 'dead', triggering needless failover and possibly causing an action that actually succeeded to be retried and performed twice.",
+                    "choices": _c(
+                        "You may wrongly declare a slow-but-healthy node dead and act on a request twice.",
+                        "You will always miss real failures.",
+                        "The network will refuse further connections.",
+                        "Timeouts that are too short are physically impossible.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "unreliable-clocks",
             "title": "Unreliable Clocks",
             "content": (
@@ -989,6 +1556,44 @@ LESSONS: dict[str, list[dict]] = {
                         "Permanently locking the record until clocks resync.",
                         "Doubling write latency while timestamps are compared.",
                         "Forcing all writes to go through a single global clock server.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "process-pauses",
+            "title": "Process Pauses",
+            "content": (
+                "Here's a failure mode that surprises people: a process can **freeze mid-execution** "
+                "for seconds, through no fault of its own. The biggest culprit is a **garbage "
+                "collection (GC) pause** — the runtime stops *all* application threads to clean up "
+                "memory. VM live-migration, swapping to disk, or even a laptop lid closing can do "
+                "the same.\n\n"
+                "Why it's dangerous: imagine a node checks 'am I still the leader? yes', then pauses "
+                "for 10 seconds. Meanwhile the rest of the cluster decides it's dead and elects a new "
+                "leader. The paused node wakes up with **no idea time has passed** and confidently "
+                "continues acting as leader — writing stale data. You can't assume code runs "
+                "promptly, which is exactly why **fencing tokens** (next lesson) are needed."
+            ),
+            "questions": [
+                {
+                    "prompt": "Why is a garbage-collection pause dangerous in a distributed system?",
+                    "explanation": "A GC pause can freeze a process for seconds. A node that paused after checking it was leader may wake to find a new leader was elected, yet continue acting on its stale belief — corrupting data.",
+                    "choices": _c(
+                        "A node can freeze, lose track of elapsed time, and resume acting on a now-stale assumption like still being the leader.",
+                        "It permanently deletes the node's memory.",
+                        "It speeds the node up, causing race conditions.",
+                        "It only affects single-node databases.",
+                    ),
+                },
+                {
+                    "prompt": "What general assumption do process pauses invalidate?",
+                    "explanation": "They show you cannot assume code executes promptly or that little time has passed between two lines — a process may be suspended arbitrarily long with no awareness of it.",
+                    "choices": _c(
+                        "That code runs promptly and little time passes between consecutive steps.",
+                        "That networks deliver every message.",
+                        "That disks store data durably.",
+                        "That clocks are perfectly synchronized.",
                     ),
                 },
             ],
@@ -1142,6 +1747,83 @@ LESSONS: dict[str, list[dict]] = {
             ],
         },
         {
+            "slug": "ordering-and-causality",
+            "title": "Ordering and Causality",
+            "content": (
+                "Many distributed bugs come down to **ordering**: did event A happen before B? Some "
+                "events are **causally related** — a reply must come after the message it answers, a "
+                "row must be created before it's updated. Causality imposes a **partial order**: "
+                "causally-linked events have a definite order, but **concurrent** events (neither "
+                "caused the other) don't.\n\n"
+                "Crucially, **causal consistency** — never seeing an effect before its cause — is "
+                "weaker (and cheaper) than full linearizability, yet strong enough to rule out the "
+                "most confusing anomalies. The catch: tracking causality across many nodes needs "
+                "bookkeeping (like version vectors). That motivates a simpler primitive — if we "
+                "could force *every* node to agree on a single total order of events, ordering would "
+                "stop being a problem."
+            ),
+            "questions": [
+                {
+                    "prompt": "What kind of order does causality impose on events?",
+                    "explanation": "Causality gives a partial order: causally-related events have a definite before/after, but concurrent events (neither caused the other) are not ordered relative to each other.",
+                    "choices": _c(
+                        "A partial order — causally-linked events are ordered, but concurrent events are not.",
+                        "A total order over every event in the system.",
+                        "No order at all; all events are concurrent.",
+                        "A strict order based only on wall-clock time.",
+                    ),
+                },
+                {
+                    "prompt": "How does causal consistency compare to linearizability?",
+                    "explanation": "Causal consistency is weaker and cheaper than linearizability but still prevents seeing an effect before its cause, ruling out the most confusing anomalies without full recency guarantees.",
+                    "choices": _c(
+                        "It's weaker and cheaper but still prevents seeing an effect before its cause.",
+                        "It's strictly stronger than linearizability.",
+                        "It's identical to linearizability.",
+                        "It provides no useful guarantees.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "total-order-broadcast",
+            "title": "Total Order Broadcast",
+            "content": (
+                "**Total order broadcast** (a.k.a. atomic broadcast) is a protocol with two "
+                "guarantees: every message is delivered to **every** node, and all nodes receive "
+                "messages in the **exact same order**. Think of it as agreeing on a single, shared, "
+                "append-only log that everyone reads in lock-step.\n\n"
+                "Why care? An enormous range of problems reduces to it. Database **replication** "
+                "becomes 'apply the log in order on every replica' (state machine replication). "
+                "**Serializable transactions**, leader election, and uniqueness constraints all "
+                "follow. In fact total order broadcast is **equivalent to consensus** — solving "
+                "either solves the other — which is why real systems like ZooKeeper and etcd build "
+                "exactly this. The next lesson covers the consensus algorithms that make it work."
+            ),
+            "questions": [
+                {
+                    "prompt": "What two guarantees does total order broadcast provide?",
+                    "explanation": "Every message reaches every node, and all nodes deliver messages in the identical order — like a shared append-only log read in lock-step.",
+                    "choices": _c(
+                        "Every node receives every message, and all nodes receive them in the same order.",
+                        "Messages are delivered fastest to the leader first.",
+                        "Each node receives a different subset of messages.",
+                        "Messages may arrive in any order as long as they arrive.",
+                    ),
+                },
+                {
+                    "prompt": "Why is total order broadcast so important?",
+                    "explanation": "Many problems — state-machine replication, serializable transactions, leader election, uniqueness — reduce to it, and it's provably equivalent to consensus.",
+                    "choices": _c(
+                        "Replication, serializable transactions, and more reduce to it, and it's equivalent to consensus.",
+                        "It is the only way to encode data efficiently.",
+                        "It eliminates the need for any network.",
+                        "It is a faster alternative to indexing.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "logical-clocks-and-consensus",
             "title": "Logical Clocks and Consensus",
             "content": (
@@ -1181,6 +1863,46 @@ LESSONS: dict[str, list[dict]] = {
 
     "batch-processing": [
         {
+            "slug": "batch-vs-stream-vs-services",
+            "title": "Three Kinds of Systems",
+            "content": (
+                "DDIA's final part organizes data systems by *when* they do their work:\n\n"
+                "- **Services (online)** wait for requests and respond as fast as possible. Metric: "
+                "response time and availability.\n"
+                "- **Batch (offline)** crunch a large, **fixed** input all at once and produce an "
+                "output. They don't have a user waiting; the metric is **throughput** — how much "
+                "data per hour.\n"
+                "- **Stream (near-real-time)** sit in between: they process events **as they arrive**, "
+                "an unbounded input, with low latency.\n\n"
+                "Batch jobs run on **bounded** data (it has a known end), which is what makes them "
+                "simple and reliable: a job can be re-run on the same input to get the same output, "
+                "so failures are handled by just retrying. That property powers everything in this "
+                "chapter."
+            ),
+            "questions": [
+                {
+                    "prompt": "What is the primary metric for a batch processing system?",
+                    "explanation": "Batch jobs process a large fixed input with no user waiting, so the goal is throughput — volume of data processed per unit time — rather than per-request latency.",
+                    "choices": _c(
+                        "Throughput — how much data it can process per unit of time.",
+                        "Per-request response time.",
+                        "The number of concurrent users.",
+                        "Time to first byte.",
+                    ),
+                },
+                {
+                    "prompt": "Why does operating on bounded input make batch jobs reliable?",
+                    "explanation": "Bounded input is fixed and unchanging, so a failed job can simply be re-run on the same data to produce the same result — making fault handling as easy as retrying.",
+                    "choices": _c(
+                        "The input is fixed, so a failed job can be re-run on the same data for the same result.",
+                        "Bounded input is always small enough to fit in memory.",
+                        "It removes the need for any disk storage.",
+                        "Bounded input never contains errors.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "unix-philosophy-and-mapreduce",
             "title": "The Unix Philosophy and MapReduce",
             "content": (
@@ -1212,6 +1934,44 @@ LESSONS: dict[str, list[dict]] = {
                         "A process that merges the output of multiple MapReduce jobs into a single result.",
                         "A fault-tolerance mechanism that re-runs failed reduce tasks on a different node.",
                         "A tool that combines small input files into a single split for a mapper.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "mapreduce-fault-tolerance",
+            "title": "Fault Tolerance in MapReduce",
+            "content": (
+                "A big batch job runs thousands of tasks across thousands of machines for hours. At "
+                "that scale, **something will fail mid-job** — guaranteed. MapReduce's answer is "
+                "elegant: because each task is a **deterministic function** over its input, a failed "
+                "task can simply be **re-run** on another machine, and intermediate output is written "
+                "to disk so it can be re-read.\n\n"
+                "This is why MapReduce **materializes** intermediate state to disk between stages — "
+                "it's the price of cheap recovery: you never lose more than one task's worth of work. "
+                "There's even **straggler mitigation**: if one task is mysteriously slow, the system "
+                "launches a backup copy elsewhere and takes whichever finishes first. Fault tolerance "
+                "via deterministic-retry is the whole reason batch processing scales so gracefully."
+            ),
+            "questions": [
+                {
+                    "prompt": "How does MapReduce recover from a failed task?",
+                    "explanation": "Each task is a deterministic function of its input, so a failed task is simply re-run on another machine — no need to restart the whole job.",
+                    "choices": _c(
+                        "It re-runs the single failed task on another machine, since tasks are deterministic.",
+                        "It restarts the entire job from the beginning.",
+                        "It skips the failed task and produces a partial result.",
+                        "It promotes a follower to redo the work.",
+                    ),
+                },
+                {
+                    "prompt": "Why does MapReduce write intermediate results to disk between stages?",
+                    "explanation": "Materializing intermediate output to disk means a failed downstream task can re-read it rather than recomputing everything, enabling cheap, fine-grained fault recovery.",
+                    "choices": _c(
+                        "So a failed task can re-read intermediate data instead of recomputing it — enabling cheap recovery.",
+                        "Because memory cannot hold any intermediate data.",
+                        "To make the job run faster than in-memory engines.",
+                        "To avoid using the network entirely.",
                     ),
                 },
             ],
@@ -1291,6 +2051,44 @@ LESSONS: dict[str, list[dict]] = {
 
     "stream-processing": [
         {
+            "slug": "message-brokers-log-vs-queue",
+            "title": "Message Brokers: Log vs. Queue",
+            "content": (
+                "Streams flow through **message brokers**, and there are two designs.\n\n"
+                "**Traditional message queues** (JMS/AMQP, e.g. RabbitMQ) treat messages as "
+                "*transient*: a message is handed to one consumer, acknowledged, and **deleted**. "
+                "Great for distributing tasks among workers.\n\n"
+                "**Log-based brokers** (e.g. Kafka) keep an **append-only log** on disk. Consumers "
+                "track their own **offset** — their position in the log — and messages are "
+                "**retained** even after being read. This unlocks two superpowers the queue model "
+                "lacks: multiple independent consumers can read the *same* stream, and a consumer "
+                "can **replay** history by rewinding its offset. That durability and replayability "
+                "is what makes log-based streaming feel like 'a database turned inside out'."
+            ),
+            "questions": [
+                {
+                    "prompt": "What happens to a message in a log-based broker after a consumer reads it?",
+                    "explanation": "It's retained in the append-only log, not deleted. Consumers track their own offset, so messages persist and can be re-read or replayed by rewinding.",
+                    "choices": _c(
+                        "It's retained in the log; the consumer just advances its offset, so it can be replayed later.",
+                        "It's immediately deleted once acknowledged.",
+                        "It's moved to a dead-letter queue.",
+                        "It's encrypted and archived off-disk.",
+                    ),
+                },
+                {
+                    "prompt": "What capability does a log-based broker offer that a traditional queue does not?",
+                    "explanation": "Because the log is retained and consumers track offsets, multiple independent consumers can read the same stream and any consumer can replay history by rewinding its offset.",
+                    "choices": _c(
+                        "Multiple consumers can read the same stream, and any consumer can replay past messages.",
+                        "Messages are delivered with lower latency than any queue.",
+                        "It guarantees each message is processed exactly once with no effort.",
+                        "It avoids ever writing to disk.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "event-sourcing",
             "title": "Event Sourcing",
             "content": (
@@ -1357,6 +2155,44 @@ LESSONS: dict[str, list[dict]] = {
                         "A checkpoint marker that triggers a durable state snapshot for fault recovery.",
                         "A rate limiter that pauses processing when the input stream is too fast.",
                         "A message that marks the boundary between two Kafka topic partitions.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "event-time-vs-processing-time",
+            "title": "Event Time vs. Processing Time",
+            "content": (
+                "A subtle but critical distinction in streaming: **event time** (when the thing "
+                "actually happened, stamped at the source) versus **processing time** (when your "
+                "system got around to handling it).\n\n"
+                "They diverge all the time. A phone goes offline in a tunnel and uploads an hour of "
+                "events when it reconnects; a consumer falls behind and catches up in a burst. If "
+                "you bucket events by **processing time**, you'll mis-attribute that backlog to the "
+                "wrong window — a quiet period followed by a fake 'spike'.\n\n"
+                "So correct windowing must use **event time**. But that reopens the hard question "
+                "from the watermark lesson: since late events keep trickling in, how do you ever "
+                "know a window is *complete*? You don't, fully — you make a judgment call."
+            ),
+            "questions": [
+                {
+                    "prompt": "Why can windowing by processing time give misleading results?",
+                    "explanation": "Delayed or backlogged events get processed long after they occurred, so bucketing by processing time attributes them to the wrong window — creating artificial dips and spikes.",
+                    "choices": _c(
+                        "Delayed events are processed late, so they land in the wrong time bucket, creating fake dips and spikes.",
+                        "Processing time is impossible to measure.",
+                        "Event time is always identical to processing time.",
+                        "Windows by processing time are always empty.",
+                    ),
+                },
+                {
+                    "prompt": "What problem does relying on event time reintroduce?",
+                    "explanation": "Because late events can keep arriving, the system can never be fully certain a given event-time window has received all its events — the same completeness problem watermarks try to manage.",
+                    "choices": _c(
+                        "You can't be sure when a window is complete, since late events may still arrive.",
+                        "Event timestamps are always wrong.",
+                        "It makes replay impossible.",
+                        "It forces exactly-once delivery.",
                     ),
                 },
             ],
@@ -1437,6 +2273,43 @@ LESSONS: dict[str, list[dict]] = {
             ],
         },
         {
+            "slug": "dataflow-and-materialized-views",
+            "title": "Dataflow & Materialized Views",
+            "content": (
+                "Pull the threads together and a single idea emerges: keep your **source of truth** "
+                "as an ordered **log of events**, then treat every cache, index, and aggregate as a "
+                "**materialized view** derived from that log by a stream processor.\n\n"
+                "This 'dataflow' mindset replaces brittle dual-writes (update the DB *and* the cache "
+                "*and* the search index, hoping they stay in sync) with one log feeding many derived "
+                "views **asynchronously**. Each view subscribes to the log and updates itself. If a "
+                "view's logic changes, you **rebuild** it by replaying the log from the start.\n\n"
+                "It's the batch/stream unification: a materialized view is just a precomputed query "
+                "kept continuously up to date — blurring the line between a database and a pipeline."
+            ),
+            "questions": [
+                {
+                    "prompt": "In the dataflow view, what is a cache or search index treated as?",
+                    "explanation": "It's a materialized view: a derived dataset computed from the source-of-truth event log and kept up to date by a stream processor, rebuildable by replaying the log.",
+                    "choices": _c(
+                        "A materialized view derived from the event log and kept up to date by a stream processor.",
+                        "The single authoritative source of truth.",
+                        "A transient queue that deletes data after reading.",
+                        "A backup taken once per night.",
+                    ),
+                },
+                {
+                    "prompt": "Why is feeding many views from one log better than dual-writes?",
+                    "explanation": "Dual-writes can leave the database, cache, and index inconsistent if one write fails. A single ordered log that each view subscribes to keeps them consistent and lets any view be rebuilt by replay.",
+                    "choices": _c(
+                        "One ordered log keeps all derived views consistent and lets any of them be rebuilt by replay.",
+                        "Dual-writes are slower to execute.",
+                        "A log uses less disk than separate stores.",
+                        "It removes the need for a source of truth.",
+                    ),
+                },
+            ],
+        },
+        {
             "slug": "systems-of-record-and-derived-data",
             "title": "Systems of Record and Derived Data",
             "content": (
@@ -1468,6 +2341,44 @@ LESSONS: dict[str, list[dict]] = {
                         "Writes are always more expensive than reads; systems should minimize writes.",
                         "Reads and writes are independent; optimizing one doesn't affect the other.",
                         "Writes create state permanently; reads are ephemeral and leave no trace.",
+                    ),
+                },
+            ],
+        },
+        {
+            "slug": "timeliness-and-integrity",
+            "title": "Timeliness vs. Integrity",
+            "content": (
+                "DDIA splits 'correctness' into two distinct properties that are often conflated:\n\n"
+                "- **Timeliness**: users see **up-to-date** data. Violations are *temporary* — a "
+                "stale read corrects itself once replication catches up. Annoying, not fatal.\n"
+                "- **Integrity**: data is **not corrupted or lost** — no contradictions, no missing "
+                "or duplicated records. Violations are *permanent* and compound over time.\n\n"
+                "The key insight: **integrity matters far more than timeliness**. A bank showing a "
+                "slightly stale balance is fine; a bank that *loses* a deposit is not. Happily, "
+                "dataflow systems are excellent at integrity — an append-only log plus deterministic, "
+                "**idempotent** derivation means you can always reprocess to repair derived data, "
+                "even while tolerating temporary staleness."
+            ),
+            "questions": [
+                {
+                    "prompt": "What is the difference between a timeliness violation and an integrity violation?",
+                    "explanation": "A timeliness violation (stale data) is temporary and self-corrects once the system catches up; an integrity violation (corruption or loss) is permanent and tends to compound.",
+                    "choices": _c(
+                        "Timeliness violations are temporary stale reads; integrity violations are permanent corruption or loss.",
+                        "They are two names for the same problem.",
+                        "Integrity violations always fix themselves; timeliness ones don't.",
+                        "Timeliness is about security; integrity is about speed.",
+                    ),
+                },
+                {
+                    "prompt": "Why is integrity generally considered more important than timeliness?",
+                    "explanation": "Stale data corrects itself, but lost or corrupted data is permanent and compounds — so systems prioritize never losing/corrupting data over always being perfectly fresh.",
+                    "choices": _c(
+                        "Stale data self-corrects, but lost or corrupted data is permanent and compounds.",
+                        "Timeliness cannot be measured.",
+                        "Integrity is cheaper to guarantee than timeliness.",
+                        "Users never notice stale data.",
                     ),
                 },
             ],

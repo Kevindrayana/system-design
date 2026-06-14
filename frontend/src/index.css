@@ -339,6 +339,38 @@ body { margin: 0; background: var(--bg); }
   transition: width 0.3s ease;
 }
 
+/* Lesson split view: teaching content on the left, quiz on the right */
+.app-shell:has(.lesson-layout) { max-width: 64rem; }
+
+.lesson-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.lesson-layout .lesson-content {
+  position: sticky;
+  top: 1rem;
+  margin-bottom: 0;
+  max-height: calc(100svh - 2rem);
+  overflow: auto;
+}
+
+.lesson-exercise {
+  min-width: 0;
+}
+
+@media (max-width: 820px) {
+  .app-shell:has(.lesson-layout) { max-width: 44rem; }
+  .lesson-layout { grid-template-columns: 1fr; }
+  .lesson-layout .lesson-content {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
 /* Lesson teaching content (markdown prose shown before the questions) */
 .lesson-content {
   background: var(--surface);

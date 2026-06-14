@@ -114,82 +114,84 @@ export function Lesson() {
 
   const chapterLink = `/chapter/${lesson.topic_slug}`
 
-  if (done) {
-    return (
-      <div className="page">
-        <div className="results">
-          <div className="results-icon results-icon--pass">✓</div>
-          <h2 className="results-title">{lesson.title}</h2>
-          <p className="results-msg results-msg--pass">Lesson complete!</p>
-          <div className="results-actions">
-            {lesson.next_lesson_slug
-              ? <Link to={`/lesson/${lesson.next_lesson_slug}`} className="btn btn--primary">Next lesson →</Link>
-              : <Link to={chapterLink} className="btn btn--primary">Finish chapter →</Link>}
-            <Link to={chapterLink} className="btn btn--secondary">Back to chapter</Link>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="page">
       <div className="quiz-header">
         <Link to={chapterLink} className="back-link">← {lesson.topic_title}</Link>
-        {total > 0 && <span className="quiz-counter">{index + 1} / {total}</span>}
+        {total > 0 && !done && <span className="quiz-counter">{index + 1} / {total}</span>}
       </div>
 
-      <div className="lesson-content">
-        <h1 className="lesson-title">{lesson.title}</h1>
-        <ReactMarkdown>{lesson.content}</ReactMarkdown>
-      </div>
-
-      {total > 0 && (
-        <div className="quiz-progress-track">
-          <div className="quiz-progress-fill" style={{ width: `${(index / total) * 100}%` }} />
+      <div className="lesson-layout">
+        <div className="lesson-content">
+          <h1 className="lesson-title">{lesson.title}</h1>
+          <ReactMarkdown>{lesson.content}</ReactMarkdown>
         </div>
-      )}
 
-      {q && (
-        <div className="question-card">
-          <p className="question-prompt">{q.prompt}</p>
-
-          <ol className="choices" type="A">
-            {q.choices.map((choice, i) => {
-              let cls = 'choice'
-              if (feedback) {
-                if (choice.id === feedback.correct_choice_id) cls += ' choice--correct'
-                else if (choice.id === selected) cls += ' choice--wrong'
-              } else if (choice.id === selected) {
-                cls += ' choice--selected'
-              }
-              return (
-                <li key={choice.id}>
-                  <button className={cls} disabled={!!feedback} onClick={() => void handleSelect(choice.id)}>
-                    <span className="choice-key">{i + 1}</span>
-                    {choice.text}
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
-
-          {feedback && (
-            <div className={`explanation ${feedback.correct ? 'explanation--correct' : 'explanation--wrong'}`}>
-              <p className="explanation-verdict">
-                {feedback.correct ? '✓ Correct' : '✗ Incorrect'}
-              </p>
-              {feedback.explanation && (
-                <p className="explanation-text">{feedback.explanation}</p>
-              )}
-              <button className="btn btn--primary" onClick={advance}>
-                {index + 1 >= total ? 'Finish lesson' : 'Next →'}
-                <span className="kbd-hint">(Enter)</span>
-              </button>
+        <div className="lesson-exercise">
+          {done ? (
+            <div className="results">
+              <div className="results-icon results-icon--pass">✓</div>
+              <h2 className="results-title">{lesson.title}</h2>
+              <p className="results-msg results-msg--pass">Lesson complete!</p>
+              <div className="results-actions">
+                {lesson.next_lesson_slug
+                  ? <Link to={`/lesson/${lesson.next_lesson_slug}`} className="btn btn--primary">Next lesson →</Link>
+                  : <Link to={chapterLink} className="btn btn--primary">Finish chapter →</Link>}
+                <Link to={chapterLink} className="btn btn--secondary">Back to chapter</Link>
+              </div>
             </div>
+          ) : (
+            <>
+              {total > 0 && (
+                <div className="quiz-progress-track">
+                  <div className="quiz-progress-fill" style={{ width: `${(index / total) * 100}%` }} />
+                </div>
+              )}
+
+              {q && (
+                <div className="question-card">
+                  <p className="question-prompt">{q.prompt}</p>
+
+                  <ol className="choices" type="A">
+                    {q.choices.map((choice, i) => {
+                      let cls = 'choice'
+                      if (feedback) {
+                        if (choice.id === feedback.correct_choice_id) cls += ' choice--correct'
+                        else if (choice.id === selected) cls += ' choice--wrong'
+                      } else if (choice.id === selected) {
+                        cls += ' choice--selected'
+                      }
+                      return (
+                        <li key={choice.id}>
+                          <button className={cls} disabled={!!feedback} onClick={() => void handleSelect(choice.id)}>
+                            <span className="choice-key">{i + 1}</span>
+                            {choice.text}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ol>
+
+                  {feedback && (
+                    <div className={`explanation ${feedback.correct ? 'explanation--correct' : 'explanation--wrong'}`}>
+                      <p className="explanation-verdict">
+                        {feedback.correct ? '✓ Correct' : '✗ Incorrect'}
+                      </p>
+                      {feedback.explanation && (
+                        <p className="explanation-text">{feedback.explanation}</p>
+                      )}
+                      <button className="btn btn--primary" onClick={advance}>
+                        {index + 1 >= total ? 'Finish lesson' : 'Next →'}
+                        <span className="kbd-hint">(Enter)</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
-      )}
+      </div>
     </div>
   )
 }
